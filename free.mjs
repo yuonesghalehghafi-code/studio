@@ -1,4 +1,5 @@
 const e = process.env;
+const order = e.ORDER || "Make a Roblox YouTube Short";
 
 async function chat(prompt) {
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -11,17 +12,13 @@ async function chat(prompt) {
   return d.choices[0].message.content;
 }
 
-const rss = await fetch("https://trends.google.com/trending/rss?geo=US");
-if (!rss.ok) throw new Error("trends " + rss.status);
-const titles = [...(await rss.text()).matchAll(/<title>(.*?)<\/title>/g)].slice(1, 16).map(m => m[1]);
-let talk = "موضوع‌های ترند امروز در گوگل:\n" + titles.join("\n");
-
+let talk = `Boss's order: ${order}`;
 for (const [speaker, job] of [
-  ["Analyst", "سه موضوع مناسب ویدیو را انتخاب کن."],
-  ["Critic", "انتخاب‌ها را نقد کن و یک ایده اورجینال بده."],
-  ["Boss", "تصمیم بگیر و عنوان، توضیحات و متن گویندگی ویدیوی کوتاه را بنویس. خبر نساز."],
+  ["Analyst", "Suggest 3 short video ideas."],
+  ["Critic", "Critique them and pick the best one."],
+  ["Boss", "Write the title, 5 hashtags and a 30-second script."],
 ]) {
-  const content = await chat(`${talk}\n\nنقش تو: ${speaker}. به فارسی جواب بده. ${job}`);
+  const content = await chat(`${talk}\n\nYou are the ${speaker}. ${job} Write in English. Never invent facts, numbers or news.`);
   const r = await fetch("https://grsopwtekfrlwopkqcza.supabase.co/rest/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", apikey: e.SUPABASE_SERVICE_KEY },
@@ -29,5 +26,4 @@ for (const [speaker, job] of [
   });
   if (!r.ok) throw new Error(await r.text());
   talk += `\n\n${speaker}: ${content}`;
-  console.log(speaker, content);
 }
